@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#16273B" />
+<title>Nantucket · June 11–13</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>%F0%9F%A7%AD</text></svg>" />
+<style>
+  html, body { margin: 0; padding: 0; background: #EFF1ED; }
+  #root { min-height: 100vh; }
+</style>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const { useState } = React;
+
+
+/* ---------------------------------------------------------
+   ACK 26 — Nantucket Trip Itinerary + Chart
+   Palette: Fog #EFF1ED · Deep Harbor #16273B · Nantucket Red
+   #B5483D · Hydrangea #7E9CC4 · Sand #E3DAC6
+   Type: Cormorant Garamond (display) · Karla (body/labels)
+   Signatures: knotted mooring-line timeline + hand-drawn
+   nautical chart with numbered pins.
+---------------------------------------------------------- */
+
+const C = {
+  fog: "#EFF1ED",
+  harbor: "#16273B",
+  red: "#B5483D",
+  hydrangea: "#7E9CC4",
+  water: "#C7D6E4",
+  sand: "#E3DAC6",
+  line: "#C8CCC4",
+  inkSoft: "#5A6573",
+};
+
+const DAY_COLOR = {
+  thu: "#B5483D",
+  fri: "#41618F",
+  sat: "#5E7B5A",
+  hotel: "#16273B",
+};
+
+const DAY_NAME = { thu: "THU", fri: "FRI", sat: "SAT", hotel: "HOME BASE" };
+
+const mapsUrl = (q) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    q + " Nantucket MA"
+  )}`;
+
+/* ============================================================
+   PASTE YOUR GOOGLE MY MAPS SHARE LINK HERE.
+   Build the map using the list provided, hit Share -> "Anyone
+   with the link can view", copy the URL, and replace the string
+   below. Until you do, the button opens a plain Nantucket map.
+   ============================================================ */
+const MYMAPS_URL = "https://www.google.com/maps/d/viewer?mid=1Bn-F1ROv4nXverO63ALp_LKoz3xvAPc";
+const FALLBACK_MAP_URL =
+  "https://www.google.com/maps/search/?api=1&query=Nantucket+MA";
+
+
+/* ---------------- Itinerary data ---------------- */
+
+const DAYS = [
+  {
+    id: "thu",
+    label: "THU",
+    date: "June 11",
+    title: "Arrival + Town",
+    sub: "Cobblestones, the harbor, and a proper first night",
+    stops: [
+      { name: "Check in at Faraway", tag: "Settle", note: "Drop the bags at the hotel on Centre Street — everything in town is a five-minute walk.", map: "Faraway Nantucket" },
+      { name: "Walk around town", tag: "Wander", note: "Main Street cobblestones, brick sidewalks, hydrangeas everywhere.", map: "Main Street" },
+      { name: "Lunch at Cru", tag: "Eat", res: "2:45 PM", note: "Oysters and rosé at the end of Straight Wharf, boats pulling in behind you.", map: "Cru Oyster Bar" },
+      { name: "Shops + the harbor", tag: "Wander", note: "Boutiques, galleries, and a slow loop along the waterfront.", map: "Straight Wharf" },
+      { name: "Sunset cocktails at Galley Beach", tag: "Drink", note: "Toes-in-the-sand cocktails facing due west. Time it for golden hour.", map: "Galley Beach restaurant" },
+      { name: "Dinner at Nautilus", tag: "Eat", res: "8:30 PM", note: "Shareable plates, great cocktails, the buzziest room in town.", map: "The Nautilus" },
+    ],
+  },
+  {
+    id: "fri",
+    label: "FRI",
+    date: "June 12",
+    title: "Best Weather, Best Energy",
+    sub: "Bluffs, bikes, brewery — then the piano bar",
+    flex: "No lunch res today on purpose — play it by ear. Up for whatever!",
+    stops: [
+      { name: "Juice Bar coffee + light breakfast", tag: "Eat", note: "Quick fuel. (Clock the ice cream for later — the line wraps the block for a reason.)", map: "The Juice Bar" },
+      { name: "Sconset Bluff Walk", tag: "Move", note: "A footpath running between rose-covered cottages and the open Atlantic. Unreal.", map: "Sconset Bluff Walk" },
+      { name: "Bike ride around town", tag: "Move", note: "Flat, breezy, and the best way to see the island. Helmets optional, sunscreen not." },
+      { name: "Cisco Brewers", tag: "Drink", note: "Food trucks, live music, dancing in the gravel lot. Stay as long as it's fun.", map: "Cisco Brewers" },
+      { name: "Back to hotel + freshen up", tag: "Settle", note: "Rinse off the brewery dust. Dinner's a late one." },
+      { name: "Dinner at Straight Wharf", tag: "Eat", res: "9:00 PM", note: "Harborside classic — ask for the deck if the night is warm.", map: "Straight Wharf Restaurant" },
+      { name: "Club Car", tag: "Night", must: true, note: "Piano bar in an actual old rail car. Sing-along is mandatory. This is the must.", map: "The Club Car" },
+    ],
+  },
+  {
+    id: "sat",
+    label: "SAT",
+    date: "June 13",
+    title: "Relaxed + Sunset",
+    sub: "Beach morning, slow afternoon, Chicken Box finale",
+    stops: [
+      { name: "Born & Bread breakfast", tag: "Eat", note: "Breakfast sandwiches worth waking up for.", map: "Born and Bread" },
+      { name: "Beach morning", tag: "Beach", note: "Jetties if you want chairs and ease, Steps if you want the prettier walk down. Weather makes the call.", map: "Jetties Beach" },
+      { name: "Shopping in town", tag: "Wander", note: "Last pass at the boutiques. Buy the thing you've been thinking about since Thursday." },
+      { name: "Drinks at White Elephant lawn or Greydon House", tag: "Drink", note: "Lawn chairs and harbor views, or the moodier courtyard. Both correct answers.", map: "White Elephant Hotel" },
+      { name: "Rest + get ready", tag: "Settle", note: "Recharge. Tonight goes late." },
+      { name: "Dinner at Lola 41", tag: "Eat", res: "8:15 PM", note: "Sushi-meets-bistro, dim and lively — a perfect last dinner.", map: "Lola 41" },
+      { name: "Chicken Box", tag: "Night", must: true, note: "Legendary dive bar, live band, zero pretense. The only right way to end the trip.", map: "The Chicken Box" },
+    ],
+  },
+];
+
+const TAG_COLOR = {
+  Eat: C.red,
+  Drink: C.hydrangea,
+  Night: C.harbor,
+  Beach: C.hydrangea,
+  Move: "#5E7B5A",
+  Wander: C.inkSoft,
+  Settle: C.inkSoft,
+};
+
+/* ---------------- Chart (map) data ---------------- */
+
+const PLACES = [
+  { n: "★", name: "Faraway (your hotel)", day: "hotel", lat: 41.2842, lon: -70.0999, note: "Home base at 29 Centre St — almost everything is a short walk. Free bikes for guests.", map: "Faraway Nantucket" },
+  { n: 1, name: "Cru", day: "thu", lat: 41.2846, lon: -70.0942, note: "Thu lunch · res 2:45 PM · end of Straight Wharf.", map: "Cru Oyster Bar" },
+  { n: 2, name: "Galley Beach", day: "thu", lat: 41.2954, lon: -70.1083, note: "Thu sunset cocktails · west-facing sand.", map: "Galley Beach restaurant" },
+  { n: 3, name: "The Nautilus", day: "thu", lat: 41.2843, lon: -70.0978, note: "Thu dinner · res 8:30 PM.", map: "The Nautilus" },
+  { n: 4, name: "The Juice Bar", day: "fri", lat: 41.2854, lon: -70.0984, note: "Fri treat stop — heads up: opens at noon, so grab morning coffee at Handlebar or the hotel.", map: "The Juice Bar" },
+  { n: 5, name: "Sconset Bluff Walk", day: "fri", lat: 41.2639, lon: -69.9629, note: "Fri morning · far east end of the island (bike, shuttle, or cab out).", map: "Sconset Bluff Walk", offTown: true },
+  { n: 6, name: "Cisco Brewers", day: "fri", lat: 41.2633, lon: -70.1312, note: "Fri afternoon · free shuttle from Chestnut & Federal · food trucks + live music.", map: "Cisco Brewers", offTown: true },
+  { n: 7, name: "Straight Wharf", day: "fri", lat: 41.2844, lon: -70.0956, note: "Fri dinner · res 9:00 PM · steps from Cru.", map: "Straight Wharf Restaurant" },
+  { n: 8, name: "The Club Car", day: "fri", lat: 41.2839, lon: -70.0973, note: "Fri late · piano bar · THE MUST · open til 1 AM.", map: "The Club Car" },
+  { n: 9, name: "Born & Bread", day: "sat", lat: 41.2848, lon: -70.1004, note: "Sat breakfast · three doors from the hotel · opens 8 AM.", map: "Born and Bread" },
+  { n: 10, name: "Jetties Beach", day: "sat", lat: 41.2901, lon: -70.106, note: "Sat beach option A · easy access + chairs.", map: "Jetties Beach" },
+  { n: 11, name: "Steps Beach", day: "sat", lat: 41.2953, lon: -70.1099, note: "Sat beach option B · prettier walk down, calm water.", map: "Steps Beach" },
+  { n: 12, name: "White Elephant lawn", day: "sat", lat: 41.2885, lon: -70.0969, note: "Sat drinks option · lawn chairs, harbor view.", map: "White Elephant Hotel" },
+  { n: 13, name: "Greydon House", day: "sat", lat: 41.2853, lon: -70.0994, note: "Sat drinks option · moody courtyard on Broad St.", map: "Greydon House" },
+  { n: 14, name: "Lola 41", day: "sat", lat: 41.2874, lon: -70.0987, note: "Sat dinner · res 8:15 PM.", map: "Lola 41" },
+  { n: 15, name: "The Chicken Box", day: "sat", lat: 41.2728, lon: -70.0917, note: "Sat late · dive bar, live band · ~15 min walk south of town.", map: "The Chicken Box" },
+];
+
+function ChartView({ sel, setSel }) {
+  const mapUrl = MYMAPS_URL || FALLBACK_MAP_URL;
+  const ready = MYMAPS_URL.length > 0;
+
+  return (
+    <section style={{ padding: "24px 20px 0" }}>
+      {/* Launch button */}
+      <a
+        href={mapUrl}
+        target="_blank"
+        rel="noreferrer"
+        style={{
+          display: "block",
+          textDecoration: "none",
+          background: C.harbor,
+          borderRadius: 16,
+          overflow: "hidden",
+          position: "relative",
+        }}
+      >
+        {/* faux-chart texture band */}
+        <div
+          style={{
+            height: 132,
+            background:
+              `radial-gradient(circle at 26% 38%, ${C.hydrangea}55 0 8px, transparent 9px),` +
+              `radial-gradient(circle at 62% 26%, ${C.red}66 0 8px, transparent 9px),` +
+              `radial-gradient(circle at 78% 64%, #5E7B5A66 0 8px, transparent 9px),` +
+              `radial-gradient(circle at 40% 72%, ${C.sand}88 0 8px, transparent 9px),` +
+              `linear-gradient(135deg, #1b3350 0%, ${C.harbor} 100%)`,
+            position: "relative",
+          }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontFamily: "'Cormorant Garamond', serif",
+              fontSize: 56,
+            }}
+          >
+            🧭
+          </div>
+        </div>
+        <div style={{ padding: "16px 18px 18px" }}>
+          <div
+            style={{
+              fontFamily: "Karla, sans-serif",
+              fontSize: 10,
+              fontWeight: 800,
+              letterSpacing: "0.22em",
+              color: C.hydrangea,
+            }}
+          >
+            ALL 16 STOPS · COLOR-CODED BY DAY
+          </div>
+          <div
+            style={{
+              fontFamily: "'Cormorant Garamond', serif",
+              fontWeight: 700,
+              fontSize: 26,
+              color: C.fog,
+              margin: "4px 0 2px",
+            }}
+          >
+            Open the map ↗
+          </div>
+          <div
+            style={{
+              fontFamily: "Karla, sans-serif",
+              fontSize: 12.5,
+              color: "rgba(239,241,237,0.7)",
+            }}
+          >
+            {ready
+              ? "Opens in Google Maps — get directions from anywhere on the island."
+              : "Plain Nantucket map for now — drop your My Maps link in the code to load every pin."}
+          </div>
+        </div>
+      </a>
+
+      {/* Per-day quick links */}
+      <p
+        style={{
+          fontFamily: "Karla, sans-serif",
+          fontSize: 11,
+          fontWeight: 700,
+          letterSpacing: "0.16em",
+          color: C.inkSoft,
+          margin: "26px 2px 12px",
+        }}
+      >
+        OR JUMP STRAIGHT TO A STOP
+      </p>
+
+      {["hotel", "thu", "fri", "sat"].map((d) => (
+        <div key={d} style={{ marginBottom: 18 }}>
+          <div
+            style={{
+              fontFamily: "Karla, sans-serif",
+              fontSize: 10,
+              fontWeight: 800,
+              letterSpacing: "0.2em",
+              color: DAY_COLOR[d],
+              marginBottom: 8,
+            }}
+          >
+            {d === "hotel"
+              ? "HOME BASE"
+              : DAY_NAME[d] + " · " + DAYS.find((x) => x.id === d).date.toUpperCase()}
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+            {PLACES.filter((p) => p.day === d).map((p) => (
+              <a
+                key={p.n}
+                href={mapsUrl(p.map)}
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 11,
+                  textDecoration: "none",
+                  background: "#FFFFFF",
+                  border: `1px solid ${C.line}`,
+                  borderRadius: 11,
+                  padding: "9px 13px",
+                }}
+              >
+                <span
+                  style={{
+                    width: 24,
+                    height: 24,
+                    flexShrink: 0,
+                    borderRadius: "50%",
+                    background: DAY_COLOR[d],
+                    color: C.fog,
+                    fontFamily: "Karla, sans-serif",
+                    fontSize: 11,
+                    fontWeight: 800,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  {p.n}
+                </span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span
+                    style={{
+                      display: "block",
+                      fontFamily: "'Cormorant Garamond', serif",
+                      fontWeight: 700,
+                      fontSize: 17,
+                      color: C.harbor,
+                      lineHeight: 1.15,
+                    }}
+                  >
+                    {p.name}
+                  </span>
+                  <span
+                    style={{
+                      display: "block",
+                      fontFamily: "Karla, sans-serif",
+                      fontSize: 11.5,
+                      color: C.inkSoft,
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {p.note}
+                  </span>
+                </span>
+                <span
+                  style={{
+                    fontFamily: "Karla, sans-serif",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: DAY_COLOR[d],
+                    flexShrink: 0,
+                  }}
+                >
+                  ↗
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/* ---------------- App ---------------- */
+
+function NantucketItinerary() {
+  const [view, setView] = useState("itinerary");
+  const [dayId, setDayId] = useState("thu");
+  const [open, setOpen] = useState(null);
+  const [done, setDone] = useState({});
+  const [sel, setSel] = useState(null);
+
+  const day = DAYS.find((d) => d.id === dayId);
+  const doneCount = day.stops.filter((_, i) => done[`${day.id}-${i}`]).length;
+  const toggleDone = (key) => setDone((d) => ({ ...d, [key]: !d[key] }));
+
+  return (
+    <div style={{ minHeight: "100vh", background: C.fog }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Karla:wght@400;500;700;800&display=swap');
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        .stop-btn { transition: background .18s ease; }
+        .buoy { transition: background .18s ease, border-color .18s ease, transform .15s ease; }
+        .buoy:active { transform: scale(0.88); }
+        button:focus-visible, a:focus-visible { outline: 2px solid ${C.red}; outline-offset: 2px; border-radius: 4px; }
+        @media (prefers-reduced-motion: reduce) {
+          .stop-btn, .buoy { transition: none; }
+        }
+      `}</style>
+
+      <div style={{ maxWidth: 430, margin: "0 auto", padding: "0 0 64px" }}>
+        {/* ---------- Header ---------- */}
+        <header style={{ background: C.harbor, color: C.fog, padding: "28px 24px 18px" }}>
+          <div style={{ fontFamily: "Karla, sans-serif", fontSize: 10, fontWeight: 700, letterSpacing: "0.28em", color: C.hydrangea }}>
+            41°17′N · 70°06′W
+          </div>
+          <h1 style={{ fontFamily: "'Cormorant Garamond', serif", fontWeight: 600, fontSize: 44, lineHeight: 1.02, margin: "8px 0 6px", letterSpacing: "0.01em" }}>
+            Nantucket
+          </h1>
+          <div style={{ fontFamily: "Karla, sans-serif", fontSize: 12, fontWeight: 500, letterSpacing: "0.12em", color: "rgba(239,241,237,0.75)" }}>
+            JUNE 11 – 13, 2026 · THREE DAYS, DONE RIGHT
+          </div>
+
+          {/* view switcher */}
+          <div style={{ display: "flex", gap: 8, marginTop: 18 }}>
+            {[
+              { id: "itinerary", label: "ITINERARY" },
+              { id: "map", label: "THE CHART" },
+            ].map((v) => {
+              const active = view === v.id;
+              return (
+                <button
+                  key={v.id}
+                  onClick={() => setView(v.id)}
+                  style={{
+                    flex: 1,
+                    fontFamily: "Karla, sans-serif",
+                    fontSize: 11,
+                    fontWeight: 800,
+                    letterSpacing: "0.18em",
+                    padding: "9px 0",
+                    borderRadius: 99,
+                    cursor: "pointer",
+                    border: `1px solid ${active ? C.sand : "rgba(239,241,237,0.3)"}`,
+                    background: active ? C.sand : "transparent",
+                    color: active ? C.harbor : "rgba(239,241,237,0.85)",
+                  }}
+                >
+                  {v.label}
+                </button>
+              );
+            })}
+          </div>
+        </header>
+
+        {view === "map" ? (
+          <ChartView sel={sel} setSel={setSel} />
+        ) : (
+          <>
+            {/* ---------- Day switcher ---------- */}
+            <nav style={{ display: "flex", background: C.harbor, padding: "12px 16px 16px", gap: 8 }}>
+              {DAYS.map((d) => {
+                const active = d.id === dayId;
+                return (
+                  <button
+                    key={d.id}
+                    onClick={() => { setDayId(d.id); setOpen(null); }}
+                    style={{
+                      flex: 1,
+                      border: "1px solid",
+                      borderColor: active ? C.sand : "rgba(239,241,237,0.25)",
+                      background: active ? C.sand : "transparent",
+                      color: active ? C.harbor : "rgba(239,241,237,0.85)",
+                      borderRadius: 10,
+                      padding: "10px 0 8px",
+                      cursor: "pointer",
+                      fontFamily: "Karla, sans-serif",
+                    }}
+                  >
+                    <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: "0.14em" }}>{d.label}</div>
+                    <div style={{ fontSize: 10.5, marginTop: 2, opacity: 0.8 }}>{d.date}</div>
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* ---------- Day heading ---------- */}
+            <section style={{ padding: "26px 24px 6px" }}>
+              <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontWeight: 700, fontSize: 30, color: C.harbor, margin: 0, lineHeight: 1.05 }}>
+                {day.title}
+              </h2>
+              <p style={{ fontFamily: "Karla, sans-serif", fontSize: 13.5, color: C.inkSoft, margin: "6px 0 0" }}>{day.sub}</p>
+              <div style={{ fontFamily: "Karla, sans-serif", fontSize: 11, fontWeight: 700, letterSpacing: "0.18em", color: doneCount === day.stops.length ? C.red : C.inkSoft, marginTop: 12 }}>
+                {doneCount} / {day.stops.length} CHECKED OFF
+              </div>
+              {day.flex && (
+                <div style={{ marginTop: 14, background: C.sand, borderLeft: `3px solid ${C.red}`, borderRadius: "0 10px 10px 0", padding: "10px 14px", fontFamily: "Karla, sans-serif", fontSize: 13, color: C.harbor }}>
+                  {day.flex}
+                </div>
+              )}
+            </section>
+
+            {/* ---------- Mooring-line timeline ---------- */}
+            <section style={{ padding: "14px 24px 0" }}>
+              {day.stops.map((s, i) => {
+                const key = `${day.id}-${i}`;
+                const isDone = !!done[key];
+                const isOpen = open === key;
+                const last = i === day.stops.length - 1;
+                return (
+                  <div key={key} style={{ display: "flex", gap: 16 }}>
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 26 }}>
+                      <button
+                        className="buoy"
+                        aria-label={isDone ? `Uncheck ${s.name}` : `Check off ${s.name}`}
+                        onClick={() => toggleDone(key)}
+                        style={{
+                          width: 22, height: 22, borderRadius: "50%",
+                          border: `2.5px solid ${isDone ? C.red : C.harbor}`,
+                          background: isDone ? C.red : C.fog,
+                          cursor: "pointer", flexShrink: 0, marginTop: 4,
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                          color: C.fog, fontSize: 12, fontWeight: 800,
+                          fontFamily: "Karla, sans-serif", padding: 0,
+                        }}
+                      >
+                        {isDone ? "✓" : ""}
+                      </button>
+                      {!last && <div style={{ width: 2, flex: 1, minHeight: 26, background: isDone ? C.red : C.line }} />}
+                    </div>
+
+                    <div style={{ flex: 1, paddingBottom: last ? 0 : 18 }}>
+                      <button
+                        className="stop-btn"
+                        onClick={() => setOpen(isOpen ? null : key)}
+                        aria-expanded={isOpen}
+                        style={{
+                          width: "100%", textAlign: "left",
+                          background: isOpen ? "#FFFFFF" : "transparent",
+                          border: "none", borderRadius: 12,
+                          padding: isOpen ? "10px 12px 4px" : "2px 0",
+                          cursor: "pointer",
+                        }}
+                      >
+                        <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
+                          <span style={{
+                            fontFamily: "'Cormorant Garamond', serif", fontWeight: 700, fontSize: 20,
+                            color: isDone ? C.inkSoft : C.harbor,
+                            textDecoration: isDone ? "line-through" : "none",
+                            textDecorationColor: C.red, lineHeight: 1.15,
+                          }}>
+                            {s.name}
+                          </span>
+                          {s.must && (
+                            <span style={{ fontFamily: "Karla, sans-serif", fontSize: 9.5, fontWeight: 800, letterSpacing: "0.14em", color: C.fog, background: C.red, borderRadius: 99, padding: "3px 8px" }}>
+                              THE MUST
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 4, fontFamily: "Karla, sans-serif" }}>
+                          <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: "0.16em", color: TAG_COLOR[s.tag] || C.inkSoft }}>
+                            {s.tag.toUpperCase()}
+                          </span>
+                          {s.res && (
+                            <span style={{ fontSize: 11, fontWeight: 700, color: C.red, border: `1px solid ${C.red}`, borderRadius: 99, padding: "2px 9px" }}>
+                              Res · {s.res}
+                            </span>
+                          )}
+                        </div>
+                      </button>
+
+                      {isOpen && (
+                        <div style={{ background: "#FFFFFF", borderRadius: "0 0 12px 12px", padding: "2px 12px 12px" }}>
+                          <p style={{ fontFamily: "Karla, sans-serif", fontSize: 13.5, lineHeight: 1.55, color: C.inkSoft, margin: "6px 0 10px" }}>
+                            {s.note}
+                          </p>
+                          {s.map && (
+                            <a
+                              href={mapsUrl(s.map)}
+                              target="_blank"
+                              rel="noreferrer"
+                              style={{ fontFamily: "Karla, sans-serif", fontSize: 12, fontWeight: 700, letterSpacing: "0.08em", color: C.harbor, textDecoration: "none", borderBottom: `2px solid ${C.hydrangea}`, paddingBottom: 1 }}
+                            >
+                              OPEN IN MAPS ↗
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </section>
+          </>
+        )}
+
+        {/* ---------- Footer ---------- */}
+        <footer style={{ marginTop: 40, textAlign: "center", fontFamily: "'Cormorant Garamond', serif", fontStyle: "italic", fontSize: 16, color: C.inkSoft, padding: "0 24px" }}>
+          {view === "map"
+            ? "Open the full map, or tap any stop for directions"
+            : "Tap a buoy to check it off · tap a stop for the details"}
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<NantucketItinerary />);
+</script>
+</body>
+</html>
